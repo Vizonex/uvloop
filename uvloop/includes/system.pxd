@@ -1,6 +1,7 @@
-from libc.stdint cimport int8_t, uint64_t, uintptr_t
+from libc.stdint cimport int8_t, uint64_t, uintptr_t, intptr_t
 
 cdef extern from "includes/compat.h" nogil:
+    ctypedef ssize_t uvloop_fd_t "uvloop_fd_t"
 
     int ntohl(int)
     int htonl(int)
@@ -48,7 +49,7 @@ cdef extern from "includes/compat.h" nogil:
         char*          sun_path
         # ...
 
-    ssize_t write(int fd, const void *buf, size_t count)
+    ssize_t write(uvloop_fd_t fd, const void *buf, size_t count)
     void _exit(int status)
 
     cdef int EWOULDBLOCK
