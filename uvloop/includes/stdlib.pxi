@@ -18,7 +18,7 @@ import subprocess
 import ssl
 import stat
 import sys
-import shlex
+import re
 import threading
 import traceback
 import time
@@ -100,8 +100,6 @@ cdef int socket_EAI_PROTOCOL   = getattr(socket, 'EAI_PROTOCOL', -1)
 cdef int socket_EAI_SERVICE    = getattr(socket, 'EAI_SERVICE', -1)
 cdef int socket_EAI_SOCKTYPE   = getattr(socket, 'EAI_SOCKTYPE', -1)
 
-cdef shlex_split = shlex.split
-
 cdef str os_name = os.name
 cdef os_path_isabs = os.path.isabs
 cdef os_path_join = os.path.join
@@ -121,6 +119,9 @@ cdef os_unlink = os.unlink
 cdef os_fspath = os.fspath
 
 cdef stat_S_ISSOCK = stat.S_ISSOCK
+
+# Needed for preventing shell corruption on windows.
+cdef re_compile = re.compile
 
 cdef sys_ignore_environment = sys.flags.ignore_environment
 cdef sys_dev_mode = sys.flags.dev_mode
@@ -182,4 +183,4 @@ del asyncio, concurrent, collections, errno
 del functools, inspect, itertools, socket, os, threading
 del signal, subprocess, ssl
 del time, traceback, warnings, weakref
-del shlex
+del re
