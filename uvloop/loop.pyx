@@ -115,68 +115,6 @@ cdef inline run_in_context2(context, method, arg1, arg2):
         Context_Exit(context)
 
 
-# Mostly windows related, this adds bytes support to
-# the subprocess on windows, this is something that normally
-# isn't allowed on normal asyncio on windows but was added 
-# in for cross compatability with unix systems by winloop's creator.
-
-
-# This code is based off mslex which is under an Apache 2.0 license
-# It has been optimized and modified for faster load times.
-
-cdef _iter_arg_msvcrt(peek, i):
-    cdef:
-        int quote_mode = 0
-        str out = ""
-        int slashes_odd
-        str text
-        int n_slashes
-        int n_quotes
-
-    for m in iter_chain([peek], i):
-        space, slashes, quotes, text = m.groups()
-        if space:
-            if quote_mode:
-                out += space
-            else:
-                return out
-        elif quotes:
-            n_slashes = <int>(len(slashes))
-            n_quotes = <int>(len(quotes))
-            slashes_odd = 1 if (n_slashes % 2) else 0
-            out += "\\" * (n_slashes // 2)
-            magic_sum = n_quotes + quote_mode + 2 * slashes_odd
-            out += '"' * (magic_sum // 3)
-            quote_mode = 1 if ((magic_sum % 3) == 1) else 0
-        else:
-            out += text
-    return out
-
-cdef msvc_rt_re = re_compile(r"(\s+)|(\\*)(\"+)|(.[^\s\\\"]*)")
-
-cdef list _split_msvcrt(str s):
-    """
-    mslex doc:
-    Split a string of command line options like `msvcrt.dll`_ does.
-
-    :param s: a string to parse
-    :return: a list of parsed words
-
-    This parses arguments the same way `CommandLineToArgvW`_ does, except
-    it does not treat ``argv[0]`` specially.
-
-    Specifically, it is the same as ``CommandLineToArgvW("foo.exe " + s)[1:]``
-
-    If the first word of ``s`` is a valid command name, then it cannot contain
-    any quotes, so this is the same as ``CommandLineToArgvW(s)``
-
-    .. _`CommandLineToArgvW`: https://learn.microsoft.com/en-us/windows/win32/api/shellapi\
-        /nf-shellapi-commandlinetoargvw
-    .. _`msvcrt.dll`: https://devblogs.microsoft.com/oldnewthing/20140411-00/?p=1273
-    """
-    i = msvc_rt_re.finditer(s.lstrip())
-    return [_iter_arg_msvcrt(m, i) for m in i]
-
 
 # XXX: Without this shell corruption can occur when attempting
 # to parse windows shell arguments to send to libuv.
@@ -184,11 +122,9 @@ cdef list _split_msvcrt(str s):
 # have been turned on.
 
 cdef list split_windows_shell_command(object cmd):
-    # Shell rules for asyncio are unfairly limited
-    # for that reason bytes are allowed.
     if isinstance(cmd, bytes):
         cmd = cmd.decode("utf-8", "surrogateescape")
-    return _split_msvcrt(cmd)
+    return system.PyCommandLineToArgvW(cmd)
 
 
 

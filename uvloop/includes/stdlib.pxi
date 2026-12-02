@@ -18,7 +18,6 @@ import subprocess
 import ssl
 import stat
 import sys
-import re
 import threading
 import traceback
 import time
@@ -120,9 +119,6 @@ cdef os_fspath = os.fspath
 
 cdef stat_S_ISSOCK = stat.S_ISSOCK
 
-# Needed for preventing shell corruption on windows.
-cdef re_compile = re.compile
-
 cdef sys_ignore_environment = sys.flags.ignore_environment
 cdef sys_dev_mode = sys.flags.dev_mode
 cdef sys_exc_info = sys.exc_info
@@ -183,4 +179,3 @@ del asyncio, concurrent, collections, errno
 del functools, inspect, itertools, socket, os, threading
 del signal, subprocess, ssl
 del time, traceback, warnings, weakref
-del re
