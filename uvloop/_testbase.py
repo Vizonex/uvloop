@@ -91,7 +91,9 @@ class BaseTestCase(unittest.TestCase, metaclass=BaseTestCaseMeta):
     def run_loop_briefly(self, *, delay=0.01):
         self.loop.run_until_complete(asyncio.sleep(delay))
 
-    def loop_exception_handler(self, loop: asyncio.AbstractEventLoop, context: contextvars.Context):
+    def loop_exception_handler(
+        self, loop: asyncio.AbstractEventLoop, context: contextvars.Context
+    ):
         self.__unhandled_exceptions.append(context)
         self.loop.default_exception_handler(context)
 
