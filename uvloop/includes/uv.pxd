@@ -195,6 +195,10 @@ cdef extern from "uv.h" nogil:
     ctypedef struct uv_fs_event_t:
         void* data
         # ...
+    
+    ctypedef struct uv_prepare_t:
+        void* data
+
 
     ctypedef enum uv_req_type:
         UV_UNKNOWN_REQ = 0,
@@ -278,6 +282,9 @@ cdef extern from "uv.h" nogil:
                                     const char *filename,
                                     int events,
                                     int status) with gil
+
+    ctypedef void (*uv_prepare_cb)(uv_prepare_t* handle) with gil
+
 
     # Generic request functions
     int uv_cancel(uv_req_t* req)
@@ -428,6 +435,13 @@ cdef extern from "uv.h" nogil:
     int uv_fs_event_start(uv_fs_event_t *handle, uv_fs_event_cb cb,
                           const char *path, unsigned int flags)
     int uv_fs_event_stop(uv_fs_event_t *handle)
+
+
+    # Prepare Handles
+    int uv_prepare_init(uv_loop_t* loop, uv_prepare_t* prepare)
+    int uv_prepare_start(uv_prepare_t* prepare, uv_prepare_cb cb)
+    int uv_prepare_stop(uv_prepare_t* prepare)
+
 
     # Misc
 

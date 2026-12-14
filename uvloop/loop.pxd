@@ -20,6 +20,7 @@ cdef class UVSocketHandle(UVHandle)
 cdef class UVAsync(UVHandle)
 cdef class UVTimer(UVHandle)
 cdef class UVIdle(UVHandle)
+cdef class UVPrepare(UVHandle)
 
 cdef class UVBaseTransport(UVSocketHandle)
 
@@ -220,6 +221,7 @@ include "handles/tcp.pxd"
 include "handles/pipe.pxd"
 include "handles/process.pxd"
 include "handles/fsevent.pxd"
+include "handles/prepare.pxd"
 
 include "request.pxd"
 include "sslproto.pxd"

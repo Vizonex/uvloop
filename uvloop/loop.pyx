@@ -3403,6 +3403,7 @@ include "handles/tcp.pyx"
 include "handles/pipe.pyx"
 include "handles/process.pyx"
 include "handles/fsevent.pyx"
+include "handles/prepare.pyx"
 
 include "request.pyx"
 include "dns.pyx"
