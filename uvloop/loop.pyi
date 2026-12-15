@@ -18,6 +18,28 @@ _ExceptionHandler = Callable[[asyncio.AbstractEventLoop, _Context], Any]
 _SSLContext = bool | None | ssl.SSLContext
 _ProtocolT = TypeVar("_ProtocolT", bound=asyncio.BaseProtocol)
 
+class Timespec:
+    tv_sec: int
+    tv_nsec: int
+
+class Stat:
+    st_dev: int
+    st_mode: int
+    st_nlink: int
+    st_uid: int
+    st_gid: int
+    st_rdev: int
+    st_ino: int
+    st_size: int
+    st_blksize: int
+    st_blocks: int
+    st_flags: int
+    st_gen: int
+    st_atim: Timespec
+    st_mtim: Timespec
+    st_ctim: Timespec
+    st_birthtim: Timespec
+
 class Loop:
     def call_soon(
         self,

@@ -220,6 +220,7 @@ include "handles/tcp.pxd"
 include "handles/pipe.pxd"
 include "handles/process.pxd"
 include "handles/fsevent.pxd"
+include "handles/fspoll.pxd"
 
 include "request.pxd"
 include "sslproto.pxd"

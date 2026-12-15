@@ -3236,6 +3236,32 @@ cdef class Loop:
         flags = 0
         fs_handle.start(c_str_path, flags)
         return fs_handle
+    
+    # mostly just a thingy to play around with until I can 
+    # find a justifiable use-case for it, it works with windows :) 
+    # - Vizonex
+    def _monitor_fs_size(self, path: str, delay, callback) -> asyncio.Handle:
+        cdef:
+            UVFSPoll fs_handle
+            uint32_t when
+
+        p_bytes = path.encode('UTF-8')
+
+        if delay < 0:
+            delay = 0
+        elif delay == py_inf or delay > MAX_SLEEP:
+            # ~100 years sounds like a good approximation of
+            # infinity for a Python application.
+            delay = MAX_SLEEP
+        
+        # NOTE: when will get capped to a 32 bit integer I really 
+        # don't expect someone to wait several years 
+        # just to check how big a file is :/
+        when = <uint32_t>round(delay * 1000)
+        self._check_closed()
+        fs_handle = UVFSPoll.new(self, callback, None, p_bytes, when)
+        fs_handle.start()
+        return fs_handle
 
     def _check_default_executor(self):
         if self._executor_shutdown_called:
@@ -3403,6 +3429,8 @@ include "handles/tcp.pyx"
 include "handles/pipe.pyx"
 include "handles/process.pyx"
 include "handles/fsevent.pyx"
+include "handles/fspoll.pyx"
+
 
 include "request.pyx"
 include "dns.pyx"

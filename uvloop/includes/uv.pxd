@@ -1,4 +1,4 @@
-from libc.stdint cimport uint16_t, uint32_t, uint64_t, int64_t, intptr_t
+from libc.stdint cimport uint16_t, uint32_t, uint64_t, int32_t, int64_t, intptr_t
 
 cdef extern from "includes/compat.h" nogil:
    int getuid()
@@ -195,6 +195,10 @@ cdef extern from "uv.h" nogil:
     ctypedef struct uv_fs_event_t:
         void* data
         # ...
+    
+    ctypedef struct uv_fs_poll_t:
+        void* data
+        # ...
 
     ctypedef enum uv_req_type:
         UV_UNKNOWN_REQ = 0,
@@ -231,6 +235,29 @@ cdef extern from "uv.h" nogil:
     cdef enum uv_fs_event:
         UV_RENAME = 1,
         UV_CHANGE = 2
+    
+    ctypedef struct uv_timespec_t:
+        long tv_sec
+        long tv_nsec
+
+    ctypedef struct uv_stat_t:
+        uint64_t st_dev
+        uint64_t st_mode
+        uint64_t st_nlink
+        uint64_t st_uid
+        uint64_t st_gid
+        uint64_t st_rdev
+        uint64_t st_ino
+        uint64_t st_size
+        uint64_t st_blksize
+        uint64_t st_blocks
+        uint64_t st_flags
+        uint64_t st_gen
+        uv_timespec_t st_atim
+        uv_timespec_t st_mtim
+        uv_timespec_t st_ctim
+        uv_timespec_t st_birthtim
+
 
     const char* uv_strerror(int err)
     const char* uv_err_name(int err)
@@ -278,6 +305,12 @@ cdef extern from "uv.h" nogil:
                                     const char *filename,
                                     int events,
                                     int status) with gil
+
+    ctypedef void (*uv_fs_poll_cb)(uv_fs_poll_t* handle, 
+                                    int status, 
+                                    const uv_stat_t* prev, 
+                                    const uv_stat_t* curr) with gil
+
 
     # Generic request functions
     int uv_cancel(uv_req_t* req)
@@ -421,6 +454,17 @@ cdef extern from "uv.h" nogil:
                             uv_os_sock_t socket)
     int uv_poll_start(uv_poll_t* handle, int events, uv_poll_cb cb)
     int uv_poll_stop(uv_poll_t* poll)
+
+    # FS Polling
+
+    int uv_fs_poll_init(uv_loop_t* loop, uv_fs_poll_t* handle)
+    int uv_fs_poll_start(uv_fs_poll_t* handle,
+                     uv_fs_poll_cb cb,
+                     const char* path,
+                     unsigned int interval)
+    int uv_fs_poll_stop(uv_fs_poll_t* handle)
+    int uv_fs_poll_getpath(uv_fs_poll_t* handle, char* buffer, size_t* size)
+
 
     # FS Event
 
