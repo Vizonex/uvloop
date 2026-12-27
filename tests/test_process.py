@@ -49,6 +49,7 @@ class _TestProcess:
         else:
             # psutil.Process().num_fds only available on Unix
             return psutil.Process(os.getpid()).num_fds()
+
     def test_process_exec_argument_quoting(self):
         args = [
             "don't", "a&b", "a|b", "a>b", "a b", 'literal "quotes"',
@@ -69,7 +70,6 @@ class _TestProcess:
             self.assertEqual(json.loads(out), args)
 
         self.loop.run_until_complete(test())
-
 
     @unittest.skipUnless(tb.is_windows, "Windows shell quoting")
     def test_process_shell_windows_quoting(self):
@@ -115,14 +115,14 @@ class _TestProcess:
                     expected.returncode, expected.stdout, expected.stderr,
                     output_file(cwd),
                 )
-            
+
             if self.implementation == "uvloop":
                 actual_commands = (command, command.encode("utf-8"))
             else:
                 # asyncio doesn't support bytes in windows
-                # it's a uvloop feature explicitly added by 
-                # the winloop author to create unix compatibilty 
-                # in windows. 
+                # it's a uvloop feature explicitly added by
+                # the winloop author to create unix compatibilty
+                # in windows.
                 actual_commands = (command,)
             for actual_command in actual_commands:
                 with self.subTest(command=actual_command):
