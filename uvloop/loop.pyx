@@ -43,10 +43,14 @@ from cpython.pycapsule cimport PyCapsule_New, PyCapsule_GetPointer
 
 from . import _noop
 
+cimport aiocapi
 
 include "includes/stdlib.pxi"
 
 include "errors.pyx"
+
+# import unofficial asyncio C-API
+aiocapi.import_aiocapi()
 
 cdef:
     int PY311 = PY_VERSION_HEX >= 0x030b0000
@@ -75,10 +79,15 @@ cdef _is_sock_dgram(sock_type):
 
 
 cdef isfuture(obj):
-    if aio_isfuture is None:
-        return isinstance(obj, aio_Future)
-    else:
-        return aio_isfuture(obj)
+    # funny enough (In the third person) Vizonex 
+    # intentionally made an IsFuture function of
+    # his own specifically for uvloop as a speedup.
+    return aiocapi.IsFuture(obj)
+
+    # if aio_isfuture is None:
+    #     return isinstance(obj, aio_Future)
+    # else:
+    #     return aiocapi.IsFuture(obj)
 
 
 cdef inline socket_inc_io_ref(sock):
@@ -712,7 +721,7 @@ cdef class Loop:
                 "than the current one")
 
     cdef inline _new_future(self):
-        return aio_Future(loop=self)
+        return aiocapi.Future_New(self)
 
     cdef _track_transport(self, UVBaseTransport transport):
         self._transports[transport._fileno()] = transport
@@ -916,14 +925,14 @@ cdef class Loop:
                 except (KeyboardInterrupt, SystemExit):
                     raise
                 except BaseException as ex:
-                    if not fut.cancelled():
-                        fut.set_exception(ex)
+                    if not aiocapi.Future_Cancelled(fut):
+                        aiocapi.Future_SetException(fut, ex)
                 else:
-                    if not fut.cancelled():
-                        fut.set_result(data)
+                   if not aiocapi.Future_Cancelled(fut):
+                        aiocapi.Future_SetResult(fut, data)
             else:
-                if not fut.cancelled():
-                    fut.set_exception(result)
+                if not aiocapi.Future_Cancelled(fut):
+                    aiocapi.Future_SetException(fut, result)
 
         AddrInfoRequest(self, host, port, family, type, proto, flags, callback)
         return fut
@@ -934,9 +943,9 @@ cdef class Loop:
 
         def callback(result):
             if isinstance(result, tuple):
-                fut.set_result(result)
+                aiocapi.Future_SetResult(fut, result)
             else:
-                fut.set_exception(result)
+                aiocapi.Future_SetException(fut, result)
 
         nr = NameInfoRequest(self, callback)
         nr.query(addr, flags)
@@ -944,7 +953,7 @@ cdef class Loop:
 
     cdef _sock_recv(self, fut, sock, n):
         if UVLOOP_DEBUG:
-            if fut.cancelled():
+            if aiocapi.Future_Cancelled(fut):
                 # Shouldn't happen with _SyncSocketReaderFuture.
                 raise RuntimeError(
                     f'_sock_recv is called on a cancelled Future')
@@ -963,15 +972,15 @@ cdef class Loop:
         except (KeyboardInterrupt, SystemExit):
             raise
         except BaseException as exc:
-            fut.set_exception(exc)
+            aiocapi.Future_SetException(fut, exc)
             self._remove_reader(sock)
         else:
-            fut.set_result(data)
+            aiocapi.Future_SetResult(fut, data)
             self._remove_reader(sock)
 
     cdef _sock_recv_into(self, fut, sock, buf):
         if UVLOOP_DEBUG:
-            if fut.cancelled():
+            if aiocapi.Future_Cancelled(fut):
                 # Shouldn't happen with _SyncSocketReaderFuture.
                 raise RuntimeError(
                     f'_sock_recv_into is called on a cancelled Future')
@@ -990,10 +999,10 @@ cdef class Loop:
         except (KeyboardInterrupt, SystemExit):
             raise
         except BaseException as exc:
-            fut.set_exception(exc)
+            aiocapi.Future_SetException(fut, exc)
             self._remove_reader(sock)
         else:
-            fut.set_result(data)
+            aiocapi.Future_SetResult(fut, data)
             self._remove_reader(sock)
 
     cdef _sock_sendall(self, fut, sock, data):
@@ -1002,7 +1011,7 @@ cdef class Loop:
             int n
 
         if UVLOOP_DEBUG:
-            if fut.cancelled():
+            if aiocapi.Future_Cancelled(fut):
                 # Shouldn't happen with _SyncSocketWriterFuture.
                 raise RuntimeError(
                     f'_sock_sendall is called on a cancelled Future')
@@ -1020,14 +1029,14 @@ cdef class Loop:
         except (KeyboardInterrupt, SystemExit):
             raise
         except BaseException as exc:
-            fut.set_exception(exc)
+            aiocapi.Future_SetException(fut, exc)
             self._remove_writer(sock)
             return
 
         self._remove_writer(sock)
 
         if n == len(data):
-            fut.set_result(None)
+            aiocapi.Future_SetResult(fut, None)
         else:
             if n:
                 if not isinstance(data, memoryview):
@@ -1055,15 +1064,16 @@ cdef class Loop:
         except (KeyboardInterrupt, SystemExit):
             raise
         except BaseException as exc:
-            fut.set_exception(exc)
+            aiocapi.Future_SetException(fut, exc)
             self._remove_reader(sock)
         else:
-            fut.set_result((conn, address))
+            aiocapi.Future_SetResult(fut, (conn, address))
             self._remove_reader(sock)
 
     cdef _sock_connect(self, sock, address):
         cdef:
             Handle handle
+            _SyncSocketReaderFuture fut
 
         try:
             sock.connect(address)
@@ -1086,7 +1096,7 @@ cdef class Loop:
 
     cdef _sock_connect_cb(self, fut, sock, address):
         if UVLOOP_DEBUG:
-            if fut.cancelled():
+            if aiocapi.Future_Cancelled(fut):
                 # Shouldn't happen with _SyncSocketWriterFuture.
                 raise RuntimeError(
                     f'_sock_connect_cb is called on a cancelled Future')
@@ -1107,10 +1117,10 @@ cdef class Loop:
         except (KeyboardInterrupt, SystemExit):
             raise
         except BaseException as exc:
-            fut.set_exception(exc)
+            aiocapi.Future_SetException(fut, exc)
             self._remove_writer(sock)
         else:
-            fut.set_result(None)
+            aiocapi.Future_SetResult(fut, None)
             self._remove_writer(sock)
 
     cdef _sock_set_reuseport(self, int fd):
@@ -1492,7 +1502,7 @@ cdef class Loop:
             future._log_destroy_pending = False
 
         def done_cb(fut):
-            if not fut.cancelled():
+            if not aiocapi.Future_Cancelled(fut):
                 exc = fut.exception()
                 if isinstance(exc, (SystemExit, KeyboardInterrupt)):
                     # Issue #336: run_forever() already finished,
@@ -2529,6 +2539,7 @@ cdef class Loop:
         """
         cdef:
             Handle handle
+            _SyncSocketReaderFuture fut
 
         if self._debug and sock.gettimeout() != 0:
             raise ValueError("the socket must be non-blocking")
@@ -2560,6 +2571,7 @@ cdef class Loop:
         cdef:
             Handle handle
             ssize_t n
+            _SyncSocketWriterFuture fut
 
         if self._debug and sock.gettimeout() != 0:
             raise ValueError("the socket must be non-blocking")
@@ -2612,6 +2624,7 @@ cdef class Loop:
         """
         cdef:
             Handle handle
+            _SyncSocketReaderFuture fut
 
         if self._debug and sock.gettimeout() != 0:
             raise ValueError("the socket must be non-blocking")
@@ -3340,38 +3353,46 @@ cdef inline void __loop_free_buffer(Loop loop):
     loop._recv_buffer_in_use = 0
 
 
-class _SyncSocketReaderFuture(aio_Future):
+
+cdef class _SyncSocketReaderFuture(aiocapi.Future):
+    cdef:
+        object __sock
+        Loop __loop
 
     def __init__(self, sock, loop):
-        aio_Future.__init__(self, loop=loop)
+        super().__init__(loop=loop)
         self.__sock = sock
-        self.__loop = loop
+        self.__loop = <Loop>loop
 
-    def __remove_reader(self):
+    cdef __remove_reader(self):
         if self.__sock is not None and self.__sock.fileno() != -1:
-            self.__loop.remove_reader(self.__sock)
+            self.__loop._remove_reader(self.__sock)
             self.__sock = None
 
     def cancel(self, msg=None):
         self.__remove_reader()
-        aio_Future.cancel(self, msg=msg)
+        aiocapi.Future_Cancel(self, msg)
 
 
-class _SyncSocketWriterFuture(aio_Future):
+
+cdef class _SyncSocketWriterFuture(aiocapi.Future):
+    cdef:
+        object __sock
+        Loop __loop
 
     def __init__(self, sock, loop):
-        aio_Future.__init__(self, loop=loop)
+        super().__init__(loop=loop)
         self.__sock = sock
-        self.__loop = loop
+        self.__loop = <Loop>loop
 
-    def __remove_writer(self):
+    cdef __remove_writer(self):
         if self.__sock is not None and self.__sock.fileno() != -1:
-            self.__loop.remove_writer(self.__sock)
+            self.__loop._remove_writer(self.__sock)
             self.__sock = None
 
     def cancel(self, msg=None):
         self.__remove_writer()
-        aio_Future.cancel(self, msg=msg)
+        aiocapi.Future_Cancel(self, msg=msg)
 
 
 include "cbhandles.pyx"

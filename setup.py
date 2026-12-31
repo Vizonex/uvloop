@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 
+import aiocapi  # unofficial asyncio C exposure library.
 from setuptools import Extension, setup
 from setuptools.command.build_ext import build_ext
 from setuptools.command.sdist import sdist
@@ -281,9 +282,13 @@ setup(
             sources=[
                 "uvloop/loop.pyx",
             ],
+            
             extra_compile_args=MODULES_CFLAGS,
             define_macros=[("WIN32_LEAN_AND_MEAN", "1"), ("_WIN32_WINNT",
-                                                          "0x0602")] if sys.platform == "win32" else []
+                                                          "0x0602")] if sys.platform == "win32" else [],
+            include_dirs=[
+                aiocapi.get_include()
+            ]
         ),
     ],
     # setup_requires=setup_requires,

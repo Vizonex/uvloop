@@ -5,7 +5,7 @@ from .includes cimport uv
 from .includes cimport system
 
 from libc.stdint cimport uint64_t, uint32_t, int64_t
-
+cimport aiocapi
 
 include "includes/consts.pxi"
 
